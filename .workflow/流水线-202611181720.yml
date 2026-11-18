@@ -1,8 +1,80 @@
 version: "1.0"
 name: 流水线-202611181720
 displayName: 流水线-202611181720
+
 triggers:
+  trigger: auto
   push:
     branches:
-      prefix:
-        - ''
+      precise:
+        - main
+
+stages:
+  - name: deploy-stage
+    displayName: 'Cloudflare Workers 自动部署'
+    strategy:
+      naturally: true
+    steps:
+      - step: build@nodejs
+        name: deploy_worker
+        displayName: '安装 Wrangler 并部署'
+        nodeVersion: 20
+        commands:
+          - echo "=== [1/4] 配置 Node.js 与镜像加速 ==="
+          - npm config set registry https://registry.npmmirror.com
+          - npm install -g wrangler@4.106.0
+          - |
+            echo "=== [2/4] 设置认证凭证与环境变量 ==="
+            # 优先使用 Gitee 环境变量；若未配置则使用默认部署凭证
+            if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+              echo "Error: CLOUDFLARE_API_TOKEN is required" >&2; exit 1
+            fi
+            if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+              export CLOUDFLARE_ACCOUNT_ID="c9bd81d548281ed42de6ced9c0eaa9cd"
+            fi
+            if [ -z "$CLOUDFLARE_D1_DATABASE_ID" ]; then
+              export CLOUDFLARE_D1_DATABASE_ID="27c09369-b1c4-4209-9305-bc6346468449"
+            fi
+          - |
+            echo "=== [3/4] 检查与生成 wrangler.jsonc ==="
+            if [ ! -f "wrangler.jsonc" ]; then
+              cat << 'EOF' > wrangler.jsonc
+            {
+              "$schema": "node_modules/wrangler/config-schema.json",
+              "name": "nexusmind",
+              "main": "src/worker.py",
+              "compatibility_date": "2026-09-18",
+              "compatibility_flags": ["python_workers"],
+              "account_id": "c9bd81d548281ed42de6ced9c0eaa9cd",
+              "workers_dev": true,
+              "routes": [
+                {
+                  "pattern": "nexusmind.jingguohua.cc.cd",
+                  "zone_name": "jingguohua.cc.cd",
+                  "custom_domain": true
+                }
+              ],
+              "assets": {
+                "directory": "./src/nexusmind/web",
+                "binding": "ASSETS",
+                "run_worker_first": ["/api/*", "/mcp/*", "/health", "/docs*", "/openapi.json"]
+              },
+              "d1_databases": [
+                {
+                  "binding": "DB",
+                  "database_name": "nexusmind",
+                  "database_id": "27c09369-b1c4-4209-9305-bc6346468449",
+                  "migrations_dir": "migrations"
+                }
+              ],
+              "vars": {}
+            }
+            EOF
+            fi
+            # 动态注入环境变量（若用户在 Gitee 配置了自定义值）
+            sed -i "s/\"account_id\": \".*\"/\"account_id\": \"$CLOUDFLARE_ACCOUNT_ID\"/" wrangler.jsonc
+            sed -i "s/\"database_id\": \".*\"/\"database_id\": \"$CLOUDFLARE_D1_DATABASE_ID\"/" wrangler.jsonc
+          - |
+            echo "=== [4/4] 执行 Wrangler 部署 ==="
+            wrangler deploy
+            echo "=== 部署完成！服务已同步至 Cloudflare ==="

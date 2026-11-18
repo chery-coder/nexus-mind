@@ -1239,7 +1239,8 @@ async def uploads(
             continue
         stamp = datetime.utcnow().strftime("%Y%m%d-%H%M%S-%f")
         key = f"uploads/{stamp}-{filename}"
-        await env.FILES.put(key, data)
+        if getattr(env, "FILES", None) is not None:
+            await env.FILES.put(key, data)
         uploaded_at = datetime.utcnow().isoformat(timespec="seconds") + "Z"
         source_type = suffix.lstrip(".")
         stem = re.sub(

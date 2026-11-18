@@ -8,6 +8,7 @@ triggers:
     branches:
       precise:
         - main
+        - master
 
 stages:
   - stage: deploy-stage
@@ -19,7 +20,7 @@ stages:
       - step: build@nodejs
         name: deploy_worker
         displayName: '执行 Cloudflare 部署'
-        nodeVersion: 16.14.0
+        nodeVersion: '16.14.0'
         commands:
           - sed -i 's/\r$//' scripts/deploy_cloudflare.sh
           - bash scripts/deploy_cloudflare.sh

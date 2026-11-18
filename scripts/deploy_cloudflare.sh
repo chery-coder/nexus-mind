@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -e
 
+echo "=================================================="
+echo "=== NexusMind Cloudflare Workers CI/CD 自动部署 ==="
+echo "=================================================="
+
 echo "=== [1/4] 环境检查与 Node.js 兼容性配置 ==="
 NODE_MAJOR=$(node -v 2>/dev/null | grep -oE '[0-9]+' | head -n 1 || echo 0)
 NODE_MAJOR=${NODE_MAJOR:-0}
@@ -63,5 +67,9 @@ sed -i "s/\"database_id\": \".*\"/\"database_id\": \"$CLOUDFLARE_D1_DATABASE_ID\
 
 echo "=== [4/4] 执行 Wrangler 部署 ==="
 npm config set registry https://registry.npmmirror.com
-npx --yes wrangler@4.106.0 deploy
+npm install -g wrangler@4.106.0 || true
+wrangler deploy || npx --yes wrangler@4.106.0 deploy
+
+echo "=================================================="
 echo "=== 部署任务成功完成！NexusMind 已发布至 Cloudflare ==="
+echo "=================================================="

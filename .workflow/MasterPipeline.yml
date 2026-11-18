@@ -1,0 +1,73 @@
+version: '1.0'
+name: deploy-nexusmind-cloudflare
+displayName: '部署 NexusMind 到 Cloudflare Workers'
+
+triggers:
+  trigger: auto
+  push:
+    branches:
+      precise:
+        - main
+
+stages:
+  - stage: deploy
+    displayName: 'Cloudflare 边缘部署'
+    strategy:
+      naturally: true
+    trigger: auto
+    steps:
+      - step: build@nodejs
+        name: deploy_worker
+        displayName: 'Node.js & Wrangler 发布'
+        nodeVersion: 20
+        commands:
+          - echo "=== 开始部署 NexusMind 到 Cloudflare Workers ==="
+          - npm config set registry https://registry.npmmirror.com
+          - npm install -g wrangler
+          - |
+            # 自动生成 wrangler.jsonc 配置文件（若未存在）
+            if [ ! -f "wrangler.jsonc" ]; then
+              echo "生成 wrangler.jsonc 配置文件..."
+              cat << 'EOF' > wrangler.jsonc
+            {
+              "$schema": "node_modules/wrangler/config-schema.json",
+              "name": "nexusmind",
+              "main": "src/worker.py",
+              "compatibility_date": "2026-09-18",
+              "compatibility_flags": ["python_workers"],
+              "account_id": "c9bd81d548281ed42de6ced9c0eaa9cd",
+              "workers_dev": true,
+              "routes": [
+                {
+                  "pattern": "nexusmind.jingguohua.cc.cd",
+                  "zone_name": "jingguohua.cc.cd",
+                  "custom_domain": true
+                }
+              ],
+              "assets": {
+                "directory": "./src/nexusmind/web",
+                "binding": "ASSETS",
+                "run_worker_first": ["/api/*", "/mcp/*", "/health", "/docs*", "/openapi.json"]
+              },
+              "d1_databases": [
+                {
+                  "binding": "DB",
+                  "database_name": "nexusmind",
+                  "database_id": "27c09369-b1c4-4209-9305-bc6346468449",
+                  "migrations_dir": "migrations"
+                }
+              ],
+              "vars": {}
+            }
+            EOF
+            fi
+          - |
+            # 若配置了环境变量，则动态更新
+            if [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+              sed -i "s/\"account_id\": \".*\"/\"account_id\": \"$CLOUDFLARE_ACCOUNT_ID\"/" wrangler.jsonc
+            fi
+            if [ -n "$CLOUDFLARE_D1_DATABASE_ID" ]; then
+              sed -i "s/\"database_id\": \".*\"/\"database_id\": \"$CLOUDFLARE_D1_DATABASE_ID\"/" wrangler.jsonc
+            fi
+          - echo "=== 执行 Wrangler 部署 ==="
+          - wrangler deploy

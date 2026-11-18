@@ -46,7 +46,6 @@ Thumbs.db
 *.log
 
 # Generated Cloudflare/PyInstaller build state
-python_modules/
 .wrangler-dry*/
 .uv-python/
 .uv-cache/

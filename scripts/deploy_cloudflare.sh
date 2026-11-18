@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 set -e
 
-echo "=== [1/4] 环境检查与 Node.js 升级 ==="
+echo "=== [1/4] 环境检查与 Node.js 兼容性配置 ==="
 NODE_MAJOR=$(node -v 2>/dev/null | grep -oE '[0-9]+' | head -n 1 || echo 0)
 NODE_MAJOR=${NODE_MAJOR:-0}
-echo "检测到当前宿主环境 Node 主版本号: $NODE_MAJOR"
+echo "宿主环境 Node 主版本号: $NODE_MAJOR"
 
 if [ "$NODE_MAJOR" -lt 18 ]; then
-  echo "Node 版本低于 18，正在从国内 npmmirror 镜像源加载 Node.js 20..."
-  curl -sSL https://npmmirror.com/mirrors/node/v20.18.0/node-v20.18.0-linux-x64.tar.gz -o /tmp/node20.tar.gz
+  echo "Node 版本低于 18，正在从 npmmirror 下载兼容 glibc 2.17 的 Node.js 20..."
+  NODE_URL="https://npmmirror.com/mirrors/node-unofficial-builds/v20.18.0/node-v20.18.0-linux-x64-glibc-217.tar.gz"
+  curl -sSL "$NODE_URL" -o /tmp/node20.tar.gz || curl -sSL "https://unofficial-builds.nodejs.org/download/release/v20.18.0/node-v20.18.0-linux-x64-glibc-217.tar.gz" -o /tmp/node20.tar.gz
   mkdir -p /tmp/node20
   tar -zxf /tmp/node20.tar.gz -C /tmp/node20 --strip-components 1
   export PATH="/tmp/node20/bin:$PATH"
 fi
 
-echo "当前使用的 Node.js 版本: $(node -v)"
-echo "当前使用的 npm 版本: $(npm -v)"
+echo "实际使用 Node.js: $(node -v)"
+echo "实际使用 npm: $(npm -v)"
 
-echo "=== [2/4] 设置认证凭证与环境变量 ==="
+echo "=== [2/4] 设置 Cloudflare 认证凭证与环境变量 ==="
 : "${CLOUDFLARE_API_TOKEN:?Please set CLOUDFLARE_API_TOKEN}"
 export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-c9bd81d548281ed42de6ced9c0eaa9cd}"
 export CLOUDFLARE_D1_DATABASE_ID="${CLOUDFLARE_D1_DATABASE_ID:-27c09369-b1c4-4209-9305-bc6346468449}"

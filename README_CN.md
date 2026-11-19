@@ -1,4 +1,4 @@
-# NexusMind
+﻿# NexusMind
 
 > 本地优先、自生长的工程知识系统：从 Git 工作活动、资料、知识编译和周复盘中持续形成可复用知识。
 
@@ -35,7 +35,7 @@
 ### 2. 安装
 
 ```bash
-git clone https://github.com/programmerguohuajing/nexus-mind.git
+git clone https://github.com/CheryMark/nexus-mind.git
 cd nexus-mind
 python -m venv .venv
 ```
@@ -308,3 +308,4 @@ python -m pytest -q
 ```
 
 详细操作请参阅 [USER_MANUAL_CN.md](USER_MANUAL_CN.md)。
+

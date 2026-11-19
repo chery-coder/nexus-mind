@@ -1,4 +1,4 @@
-# NexusMind
+﻿# NexusMind
 
 > A local-first, self-growing engineering knowledge system powered by Git activity, reference ingestion, knowledge compilation, and weekly review.
 
@@ -39,7 +39,7 @@ A fresh clone therefore starts as a **blank NexusMind instance** with no private
 ### Install
 
 ```bash
-git clone https://github.com/programmerguohuajing/nexus-mind.git
+git clone https://github.com/CheryMark/nexus-mind.git
 cd nexus-mind
 python -m venv .venv
 ```
@@ -310,3 +310,4 @@ python -m pytest -q
 ```
 
 For end-user instructions, see [USER_MANUAL.md](USER_MANUAL.md).
+

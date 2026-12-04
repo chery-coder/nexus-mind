@@ -35,7 +35,7 @@
 ### 2. 安装
 
 ```bash
-git clone https://github.com/CheryMark/nexus-mind.git
+git clone https://github.com/chery-coder/nexus-mind.git
 cd nexus-mind
 python -m venv .venv
 ```
